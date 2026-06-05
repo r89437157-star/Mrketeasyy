@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quickmart — 10 Minute Delivery</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --yellow: #f5c518;
+    --yellow-dark: #e0b000;
+    --green: #0a9c2c;
+    --green-dark: #077a21;
+    --bg: #f2f2f2;
+    --white: #ffffff;
+    --text: #1a1a1a;
+    --muted: #666;
+    --border: #e0e0e0;
+    --card-radius: 16px;
+    --nav-h: 64px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--yellow);
+    height: var(--nav-h);
+    display: flex; align-items: center;
+    padding: 0 24px; gap: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    color: #1a1a1a; letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .logo span { color: var(--green); }
+  .delivery-badge {
+    background: var(--green); color: white;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 20px;
+    white-space: nowrap;
+  }
+  .location-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.08); border-radius: 8px;
+    padding: 6px 12px; cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .location-pill svg { width: 14px; height: 14px; }
+  .search-bar {
+    flex: 1; display: flex; align-items: center;
+    background: white; border-radius: 10px;
+    padding: 0 14px; gap: 10px;
+    border: none; height: 40px;
+  }
+  .search-bar svg { width: 18px; height: 18px; opacity: 0.4; flex-shrink: 0; }
+  .search-bar input {
+    border: none; outline: none; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--text);
+    background: transparent;
+  }
+  .nav-actions { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+  .btn-login {
+    background: var(--text); color: white;
+    border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .cart-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--green); color: white;
+    border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap; position: relative;
+  }
+  .cart-btn svg { width: 18px; height: 18px; }
+  .cart-count {
+    background: white; color: var(--green);
+    border-radius: 50%; width: 18px; height: 18px;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #fffde7 0%, #fff9c4 50%, #f9f1a5 100%);
+    padding: 32px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 24px; overflow: hidden; position: relative;
+  }
+  .hero-text { max-width: 500px; }
+  .hero-text h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 38px; font-weight: 800;
+    line-height: 1.1; letter-spacing: -1px;
+    color: #1a1a1a;
+  }
+  .hero-text h1 em {
+    font-style: normal; color: var(--green);
+    border-bottom: 3px solid var(--green);
+  }
+  .hero-text p {
+    margin-top: 10px; font-size: 15px;
+    color: #555; line-height: 1.5;
+  }
+  .hero-chips {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px;
+  }
+  .chip {
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 12px; font-weight: 500; color: var(--muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .chip span { font-size: 14px; }
+  .hero-emoji {
+    font-size: 100px; opacity: 0.9;
+    animation: float 3s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* CATEGORY STRIP */
+  .section { padding: 20px 24px; }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px; font-weight: 700;
+    margin-bottom: 14px; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .see-all {
+    margin-left: auto; font-size: 13px;
+    color: var(--green); font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    background: none; border: none;
+  }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 10px;
+  }
+  .cat-card {
+    background: var(--white); border-radius: 14px;
+    padding: 14px 8px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    cursor: pointer; border: 1.5px solid transparent;
+    transition: all 0.18s ease;
+    text-decoration: none;
+  }
+  .cat-card:hover { border-color: var(--yellow-dark); transform: translateY(-2px); }
+  .cat-icon { font-size: 32px; line-height: 1; }
+  .cat-name {
+    font-size: 11px; font-weight: 600;
+    color: var(--text); text-align: center;
+    line-height: 1.2;
+  }
+
+  /* PROMO BANNERS */
+  .promo-strip {
+    display: flex; gap: 12px;
+    overflow-x: auto; padding: 0 24px 4px;
+    scrollbar-width: none;
+  }
+  .promo-strip::-webkit-scrollbar { display: none; }
+  .promo-card {
+    flex-shrink: 0; border-radius: 16px;
+    padding: 16px 20px; min-width: 240px;
+    display: flex; flex-direction: column;
+    gap: 4px; cursor: pointer;
+  }
+  .promo-card .promo-tag {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; opacity: 0.75;
+  }
+  .promo-card .promo-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 700;
+    line-height: 1.1;
+  }
+  .promo-card .promo-sub {
+    font-size: 12px; opacity: 0.8; margin-top: 2px;
+  }
+  .promo-card .promo-emoji {
+    font-size: 42px; margin-top: 6px;
+  }
+  .promo-green { background: #d4edda; color: #0a5c1e; }
+  .promo-orange { background: #ffe5cc; color: #7a3400; }
+  .promo-blue { background: #dbeafe; color: #1e3a6e; }
+  .promo-pink { background: #fce4ec; color: #6d1b34; }
+
+  /* PRODUCTS */
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .product-card {
+    background: white; border-radius: var(--card-radius);
+    overflow: hidden; border: 1px solid var(--border);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .product-card:hover { box-shadow: 0 4px 18px rgba(0,0,0,0.09); transform: translateY(-2px); }
+  .product-img {
+    background: #f8f8f8;
+    height: 120px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 58px; position: relative;
+  }
+  .badge-discount {
+    position: absolute; top: 8px; left: 8px;
+    background: var(--green); color: white;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px;
+  }
+  .badge-new {
+    position: absolute; top: 8px; left: 8px;
+    background: #ff4757; color: white;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px;
+  }
+  .product-info { padding: 10px 10px 12px; }
+  .product-name {
+    font-size: 13px; font-weight: 500;
+    line-height: 1.3; color: var(--text);
+  }
+  .product-qty {
+    font-size: 11px; color: var(--muted);
+    margin-top: 2px;
+  }
+  .product-footer {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-top: 8px;
+  }
+  .price { font-size: 15px; font-weight: 700; color: var(--text); }
+  .price-old {
+    font-size: 11px; color: var(--muted);
+    text-decoration: line-through; margin-left: 3px;
+    font-weight: 400;
+  }
+  .add-btn {
+    background: white; color: var(--green);
+    border: 1.5px solid var(--green);
+    border-radius: 8px; padding: 5px 14px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s ease;
+  }
+  .add-btn:hover { background: var(--green); color: white; }
+  .add-btn.added {
+    background: var(--green); color: white;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .qty-ctrl {
+    display: flex; align-items: center; gap: 0;
+    background: var(--green); border-radius: 8px; overflow: hidden;
+  }
+  .qty-ctrl button {
+    background: none; border: none; color: white;
+    width: 28px; height: 28px; font-size: 16px;
+    cursor: pointer; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+  }
+  .qty-ctrl button:hover { background: rgba(0,0,0,0.15); }
+  .qty-ctrl span { color: white; font-size: 13px; font-weight: 700; min-width: 20px; text-align: center; }
+
+  /* TIMESLOT */
+  .timeslot-bar {
+    background: white; margin: 0 24px;
+    border-radius: 14px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    border: 1.5px solid var(--border);
+  }
+  .timeslot-icon { font-size: 28px; }
+  .timeslot-text h4 { font-size: 15px; font-weight: 600; }
+  .timeslot-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .timeslot-badge {
+    margin-left: auto; background: #e8f5e9;
+    color: var(--green); font-size: 12px;
+    font-weight: 700; padding: 4px 10px;
+    border-radius: 20px; white-space: nowrap;
+  }
+
+  /* CART DRAWER */
+  .cart-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.4);
+    display: none; justify-content: flex-end;
+  }
+  .cart-overlay.open { display: flex; }
+  .cart-drawer {
+    width: 380px; max-width: 95vw;
+    background: white; height: 100%;
+    display: flex; flex-direction: column;
+    animation: slideIn 0.22s ease;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  .cart-header {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cart-header h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .cart-close {
+    margin-left: auto; background: none; border: none;
+    cursor: pointer; font-size: 22px; color: var(--muted);
+  }
+  .cart-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .cart-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .cart-item-emoji { font-size: 32px; flex-shrink: 0; }
+  .cart-item-info { flex: 1; }
+  .cart-item-info p { font-size: 13px; font-weight: 500; }
+  .cart-item-info small { font-size: 11px; color: var(--muted); }
+  .cart-item-price { font-size: 14px; font-weight: 700; }
+  .cart-empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--muted);
+  }
+  .cart-empty .cart-empty-icon { font-size: 60px; margin-bottom: 12px; }
+  .cart-footer {
+    padding: 16px 20px; border-top: 1px solid var(--border);
+  }
+  .cart-footer .total-row {
+    display: flex; justify-content: space-between;
+    font-size: 15px; font-weight: 600; margin-bottom: 12px;
+  }
+  .checkout-btn {
+    width: 100%; background: var(--green); color: white;
+    border: none; border-radius: 10px; padding: 14px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s;
+  }
+  .checkout-btn:hover { background: var(--green-dark); }
+
+  /* FOOTER */
+  footer {
+    background: #1a1a1a; color: #ccc;
+    padding: 32px 24px; margin-top: 32px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 24px;
+  }
+  footer h4 {
+    font-family: 'Syne', sans-serif;
+    color: white; font-size: 14px;
+    margin-bottom: 10px; font-weight: 700;
+  }
+  footer ul { list-style: none; }
+  footer ul li { font-size: 12px; margin-bottom: 6px; cursor: pointer; }
+  footer ul li:hover { color: var(--yellow); }
+  .footer-brand { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--yellow); }
+  .footer-brand span { color: var(--green); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a1a1a; color: white;
+    padding: 10px 20px; border-radius: 30px;
+    font-size: 13px; font-weight: 500;
+    z-index: 999; transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px;
+    overflow-x: auto; padding: 0; margin-bottom: 16px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer; color: var(--muted);
+    transition: all 0.15s ease;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab.active, .tab:hover {
+    background: var(--yellow); border-color: var(--yellow-dark);
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Quick<span>mart</span></div>
+  <div class="delivery-badge">⚡ 10 mins</div>
+  <div class="location-pill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+    Sector 17, Chandigarh ▾
+  </div>
+  <div class="search-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder='Search "milk", "fruits", "snacks"…' id="searchInput" oninput="filterProducts(this.value)">
+  </div>
+  <div class="nav-actions">
+    <button class="btn-login">Login</button>
+    <button class="cart-btn" onclick="openCart()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      My Cart
+      <div class="cart-count" id="cartCount">0</div>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-text">
+    <h1>Groceries in<br><em>10 minutes</em>,<br>guaranteed.</h1>
+    <p>From fresh produce to daily essentials — delivered to your door before you can even find your keys.</p>
+    <div class="hero-chips">
+      <div class="chip"><span>🥦</span> Fresh Vegetables</div>
+      <div class="chip"><span>🥛</span> Dairy & Eggs</div>
+      <div class="chip"><span>🍞</span> Bakery</div>
+      <div class="chip"><span>🧴</span> Personal Care</div>
+    </div>
+  </div>
+  <div class="hero-emoji">🛒</div>
+</div>
+
+<!-- TIMESLOT -->
+<div style="padding: 14px 24px 0;">
+  <div class="timeslot-bar">
+    <div class="timeslot-icon">⚡</div>
+    <div class="timeslot-text">
+      <h4>Delivery in 8–12 minutes</h4>
+      <p>Quickmart dark store · Sector 22 · 0.8 km away</p>
+    </div>
+    <div class="timeslot-badge">Now Open</div>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="section">
+  <div class="section-title">
+    🛍️ Shop by Category
+    <button class="see-all">See All</button>
+  </div>
+  <div class="cat-grid" id="catGrid">
+    <a class="cat-card" onclick="filterByCategory('vegetables')"><div class="cat-icon">🥦</div><div class="cat-name">Vegetables</div></a>
+    <a class="cat-card" onclick="filterByCategory('fruits')"><div class="cat-icon">🍎</div><div class="cat-name">Fruits</div></a>
+    <a class="cat-card" onclick="filterByCategory('dairy')"><div class="cat-icon">🥛</div><div class="cat-name">Dairy & Eggs</div></a>
+    <a class="cat-card" onclick="filterByCategory('bakery')"><div class="cat-icon">🍞</div><div class="cat-name">Bakery</div></a>
+    <a class="cat-card" onclick="filterByCategory('snacks')"><div class="cat-icon">🍿</div><div class="cat-name">Snacks</div></a>
+    <a class="cat-card" onclick="filterByCategory('beverages')"><div class="cat-icon">🧃</div><div class="cat-name">Beverages</div></a>
+    <a class="cat-card" onclick="filterByCategory('meat')"><div class="cat-icon">🍗</div><div class="cat-name">Meat & Fish</div></a>
+    <a class="cat-card" onclick="filterByCategory('frozen')"><div class="cat-icon">🧊</div><div class="cat-name">Frozen</div></a>
+    <a class="cat-card" onclick="filterByCategory('care')"><div class="cat-icon">🧴</div><div class="cat-name">Personal Care</div></a>
+    <a class="cat-card" onclick="filterByCategory('cleaning')"><div class="cat-icon">🧹</div><div class="cat-name">Cleaning</div></a>
+    <a class="cat-card" onclick="filterByCategory('baby')"><div class="cat-icon">👶</div><div class="cat-name">Baby Care</div></a>
+    <a class="cat-card" onclick="filterByCategory('pet')"><div class="cat-icon">🐾</div><div class="cat-name">Pet Supplies</div></a>
+  </div>
+</div>
+
+<!-- PROMO BANNERS -->
+<div style="padding: 4px 24px 8px;">
+  <div class="section-title">🔥 Offers & Deals</div>
+</div>
+<div class="promo-strip">
+  <div class="promo-card promo-green">
+    <div class="promo-tag">LIMITED TIME</div>
+    <div class="promo-title">Fresh Veggies<br>Up to 40% Off</div>
+    <div class="promo-sub">Farm-fresh, delivered in minutes</div>
+    <div class="promo-emoji">🥬</div>
+  </div>
+  <div class="promo-card promo-orange">
+    <div class="promo-tag">DAILY DEAL</div>
+    <div class="promo-title">Free Delivery<br>on ₹199+</div>
+    <div class="promo-sub">No code needed · Auto-applied</div>
+    <div class="promo-emoji">🛵</div>
+  </div>
+  <div class="promo-card promo-blue">
+    <div class="promo-tag">WEEKEND SPECIAL</div>
+    <div class="promo-title">Dairy Combos<br>Save ₹50</div>
+    <div class="promo-sub">Milk + Curd + Butter</div>
+    <div class="promo-emoji">🥛</div>
+  </div>
+  <div class="promo-card promo-pink">
+    <div class="promo-tag">NEW ARRIVALS</div>
+    <div class="promo-title">Exotic Fruits<br>Just Landed</div>
+    <div class="promo-sub">Dragon fruit, kiwi & more</div>
+    <div class="promo-emoji">🍇</div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="section" id="productsSection">
+  <div class="section-title" id="productsTitle">⚡ Bestsellers</div>
+  <div class="tabs" id="tabsRow">
+    <button class="tab active" onclick="setTab(this,'all')">All</button>
+    <button class="tab" onclick="setTab(this,'vegetables')">Vegetables</button>
+    <button class="tab" onclick="setTab(this,'fruits')">Fruits</button>
+    <button class="tab" onclick="setTab(this,'dairy')">Dairy & Eggs</button>
+    <button class="tab" onclick="setTab(this,'snacks')">Snacks</button>
+    <button class="tab" onclick="setTab(this,'beverages')">Beverages</button>
+    <button class="tab" onclick="setTab(this,'bakery')">Bakery</button>
+    <button class="tab" onclick="setTab(this,'care')">Personal Care</button>
+  </div>
+  <div class="products-grid" id="productsGrid"></div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCartOnOverlay(event)">
+  <div class="cart-drawer">
+    <div class="cart-header">
+      <span style="font-size:22px">🛒</span>
+      <h3>My Cart</h3>
+      <div style="font-size:12px;color:var(--muted);margin-left:4px;" id="cartSubheader"></div>
+      <button class="cart-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-body" id="cartBody">
+      <div class="cart-empty">
+        <div class="cart-empty-icon">🛒</div>
+        <p style="font-weight:600;font-size:15px;margin-bottom:4px;">Your cart is empty</p>
+        <p style="font-size:13px;color:var(--muted);">Add items to get started</p>
+      </div>
+    </div>
+    <div class="cart-footer" id="cartFooter" style="display:none">
+      <div style="background:#e8f5e9;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--green);font-weight:600;">
+        ⚡ Arriving in 8–12 minutes after order
+      </div>
+      <div class="total-row">
+        <span>Subtotal</span>
+        <span id="cartTotal">₹0</span>
+      </div>
+      <div class="total-row" style="font-size:13px;color:var(--muted);font-weight:400;margin-top:-8px;">
+        <span>Delivery fee</span>
+        <span id="deliveryFee">₹25</span>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+      <div class="total-row" style="font-size:17px;">
+        <span>Total</span>
+        <span id="grandTotal">₹0</span>
+      </div>
+      <button class="checkout-btn" onclick="checkout()">Proceed to Checkout →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-brand">Quick<span>mart</span></div>
+    <p style="font-size:12px;margin-top:8px;line-height:1.6;">India's fastest grocery delivery. Order in seconds, delivered in minutes.</p>
+  </div>
+  <div>
+    <h4>Company</h4>
+    <ul>
+      <li>About Us</li><li>Careers</li><li>Press</li><li>Blog</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Support</h4>
+    <ul>
+      <li>Help Center</li><li>Track Order</li><li>Returns</li><li>Contact Us</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Legal</h4>
+    <ul>
+      <li>Privacy Policy</li><li>Terms of Service</li><li>Cookie Policy</li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+const PRODUCTS = [
+  { id:1, name:'Fresh Tomatoes', qty:'500g', price:29, oldPrice:40, emoji:'🍅', cat:'vegetables', badge:'28% OFF' },
+  { id:2, name:'Baby Spinach', qty:'200g', price:35, oldPrice:null, emoji:'🌿', cat:'vegetables', badge:'NEW' },
+  { id:3, name:'Organic Bananas', qty:'6 pcs', price:49, oldPrice:65, emoji:'🍌', cat:'fruits', badge:'25% OFF' },
+  { id:4, name:'Red Apples', qty:'4 pcs', price:99, oldPrice:130, emoji:'🍎', cat:'fruits', badge:'24% OFF' },
+  { id:5, name:'Amul Full Cream Milk', qty:'1 litre', price:68, oldPrice:null, emoji:'🥛', cat:'dairy', badge:null },
+  { id:6, name:'Farm Fresh Eggs', qty:'12 pcs', price:95, oldPrice:105, emoji:'🥚', cat:'dairy', badge:'10% OFF' },
+  { id:7, name:'Lay\'s Classic Salted', qty:'52g', price:20, oldPrice:null, emoji:'🥔', cat:'snacks', badge:null },
+  { id:8, name:'Britannia Good Day', qty:'120g', price:30, oldPrice:35, emoji:'🍪', cat:'snacks', badge:'14% OFF' },
+  { id:9, name:'Tropicana Orange', qty:'1 litre', price:115, oldPrice:130, emoji:'🍊', cat:'beverages', badge:'12% OFF' },
+  { id:10, name:'Coca-Cola', qty:'750ml', price:48, oldPrice:null, emoji:'🥤', cat:'beverages', badge:null },
+  { id:11, name:'Whole Wheat Bread', qty:'400g', price:55, oldPrice:65, emoji:'🍞', cat:'bakery', badge:'15% OFF' },
+  { id:12, name:'Butter Croissant', qty:'2 pcs', price:60, oldPrice:null, emoji:'🥐', cat:'bakery', badge:'NEW' },
+  { id:13, name:'Dove Body Wash', qty:'250ml', price:185, oldPrice:210, emoji:'🧴', cat:'care', badge:'12% OFF' },
+  { id:14, name:'Head & Shoulders', qty:'180ml', price:175, oldPrice:200, emoji:'💆', cat:'care', badge:'13% OFF' },
+  { id:15, name:'Greek Yogurt', qty:'200g', price:75, oldPrice:null, emoji:'🍦', cat:'dairy', badge:'NEW' },
+  { id:16, name:'Dragon Fruit', qty:'1 pc', price:149, oldPrice:180, emoji:'🍈', cat:'fruits', badge:'NEW' },
+  { id:17, name:'Broccoli', qty:'500g', price:59, oldPrice:75, emoji:'🥦', cat:'vegetables', badge:'21% OFF' },
+  { id:18, name:'Frozen Peas', qty:'500g', price:55, oldPrice:null, emoji:'🫛', cat:'frozen', badge:null },
+];
+
+let cart = {};
+let currentFilter = 'all';
+
+function renderProducts(filter='all', search='') {
+  const grid = document.getElementById('productsGrid');
+  let list = PRODUCTS;
+  if (filter !== 'all') list = list.filter(p => p.cat === filter);
+  if (search) list = list.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
+
+  if (!list.length) {
+    grid.innerHTML = '<p style="color:var(--muted);font-size:14px;padding:20px 0;">No products found. Try a different search.</p>';
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const qty = cart[p.id] || 0;
+    const badgeHtml = p.badge ? `<div class="${p.badge==='NEW'?'badge-new':'badge-discount'}">${p.badge}</div>` : '';
+    const btnHtml = qty === 0
+      ? `<button class="add-btn" onclick="addToCart(${p.id})">+ Add</button>`
+      : `<div class="qty-ctrl"><button onclick="decCart(${p.id})">−</button><span>${qty}</span><button onclick="addToCart(${p.id})">+</button></div>`;
+    const oldPriceHtml = p.oldPrice ? `<span class="price-old">₹${p.oldPrice}</span>` : '';
+
+    return `<div class="product-card" id="pc-${p.id}">
+      <div class="product-img">${badgeHtml}${p.emoji}</div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-qty">${p.qty}</div>
+        <div class="product-footer">
+          <div><span class="price">₹${p.price}</span>${oldPriceHtml}</div>
+          ${btnHtml}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function refreshProductCard(id) {
+  const p = PRODUCTS.find(x=>x.id===id);
+  const qty = cart[id] || 0;
+  const card = document.getElementById('pc-'+id);
+  if (!card) return;
+  const badgeHtml = p.badge ? `<div class="${p.badge==='NEW'?'badge-new':'badge-discount'}">${p.badge}</div>` : '';
+  const btnHtml = qty === 0
+    ? `<button class="add-btn" onclick="addToCart(${p.id})">+ Add</button>`
+    : `<div class="qty-ctrl"><button onclick="decCart(${p.id})">−</button><span>${qty}</span><button onclick="addToCart(${p.id})">+</button></div>`;
+  const oldPriceHtml = p.oldPrice ? `<span class="price-old">₹${p.oldPrice}</span>` : '';
+  card.innerHTML = `<div class="product-img">${badgeHtml}${p.emoji}</div>
+    <div class="product-info">
+      <div class="product-name">${p.name}</div>
+      <div class="product-qty">${p.qty}</div>
+      <div class="product-footer">
+        <div><span class="price">₹${p.price}</span>${oldPriceHtml}</div>
+        ${btnHtml}
+      </div>
+    </div>`;
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  refreshProductCard(id);
+  updateCartUI();
+  const p = PRODUCTS.find(x=>x.id===id);
+  showToast(`${p.emoji} ${p.name} added to cart`);
+}
+
+function decCart(id) {
+  if (!cart[id]) return;
+  cart[id]--;
+  if (cart[id] === 0) delete cart[id];
+  refreshProductCard(id);
+  updateCartUI();
+}
+
+function updateCartUI() {
+  const total = Object.entries(cart).reduce((s,[id,q])=>{
+    const p = PRODUCTS.find(x=>x.id==id);
+    return s + p.price * q;
+  }, 0);
+  const count = Object.values(cart).reduce((s,v)=>s+v, 0);
+  document.getElementById('cartCount').textContent = count;
+
+  const deliveryFee = total >= 199 ? 0 : 25;
+  document.getElementById('cartTotal').textContent = '₹' + total;
+  document.getElementById('deliveryFee').textContent = deliveryFee === 0 ? 'FREE 🎉' : '₹' + deliveryFee;
+  document.getElementById('grandTotal').textContent = '₹' + (total + deliveryFee);
+  document.getElementById('cartFooter').style.display = count > 0 ? 'block' : 'none';
+  document.getElementById('cartSubheader').textContent = count > 0 ? `${count} item${count>1?'s':''}` : '';
+
+  const body = document.getElementById('cartBody');
+  if (count === 0) {
+    body.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p style="font-weight:600;font-size:15px;margin-bottom:4px;">Your cart is empty</p><p style="font-size:13px;color:var(--muted);">Add items to get started</p></div>`;
+    return;
+  }
+  body.innerHTML = Object.entries(cart).map(([id,qty])=>{
+    const p = PRODUCTS.find(x=>x.id==id);
+    return `<div class="cart-item">
+      <div class="cart-item-emoji">${p.emoji}</div>
+      <div class="cart-item-info">
+        <p>${p.name}</p>
+        <small>${p.qty} × ${qty}</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="qty-ctrl"><button onclick="decCart(${p.id});updateCartDrawer()">−</button><span>${qty}</span><button onclick="addToCart(${p.id});updateCartDrawer()">+</button></div>
+        <div class="cart-item-price">₹${p.price * qty}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateCartDrawer() { updateCartUI(); }
+
+function openCart() { document.getElementById('cartOverlay').classList.add('open'); }
+function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); }
+function closeCartOnOverlay(e) { if(e.target===document.getElementById('cartOverlay')) closeCart(); }
+
+function setTab(el, cat) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = cat;
+  const search = document.getElementById('searchInput').value;
+  renderProducts(cat, search);
+  const titles = {all:'⚡ Bestsellers', vegetables:'🥦 Vegetables', fruits:'🍎 Fruits', dairy:'🥛 Dairy & Eggs', snacks:'🍿 Snacks', beverages:'🧃 Beverages', bakery:'🍞 Bakery', care:'🧴 Personal Care'};
+  document.getElementById('productsTitle').textContent = titles[cat] || '🛍️ Products';
+}
+
+function filterByCategory(cat) {
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t=>{
+    t.classList.remove('active');
+    if(t.getAttribute('onclick')&&t.getAttribute('onclick').includes(`'${cat}'`)) t.classList.add('active');
+  });
+  currentFilter = cat;
+  renderProducts(cat);
+  document.getElementById('productsSection').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function filterProducts(search) {
+  renderProducts(currentFilter, search);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+function checkout() {
+  showToast('🎉 Order placed! Arriving in 10 mins');
+  cart = {};
+  updateCartUI();
+  closeCart();
+}
+
+renderProducts('all');
+</script>
+</body>
+</html>

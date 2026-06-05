@@ -1,0 +1,798 @@
+import { useState } from "react";
+
+const ADMIN_CREDS = { email: "admin@kiryana.com", password: "admin123" };
+
+const PRODUCTS = [
+  { id: 1, name: "Basmati Rice (5kg)", category: "Grains", price: 850, unit: "bag", image: "🌾", stock: 50, description: "Premium long-grain basmati rice" },
+  { id: 2, name: "Desi Ghee (1kg)", category: "Dairy", price: 1200, unit: "tin", image: "🧈", stock: 30, description: "Pure cow ghee, traditionally churned" },
+  { id: 3, name: "Atta Flour (10kg)", category: "Grains", price: 680, unit: "bag", image: "🌿", stock: 40, description: "Stone-ground whole wheat flour" },
+  { id: 4, name: "Toor Dal (1kg)", category: "Pulses", price: 180, unit: "kg", image: "🫘", stock: 60, description: "Split pigeon peas, perfect for dal" },
+  { id: 5, name: "Mustard Oil (1L)", category: "Oils", price: 220, unit: "bottle", image: "🫙", stock: 45, description: "Cold-pressed mustard oil" },
+  { id: 6, name: "Amul Milk (1L)", category: "Dairy", price: 68, unit: "pouch", image: "🥛", stock: 100, description: "Fresh toned milk, delivered daily" },
+  { id: 7, name: "Red Chilli Powder (200g)", category: "Spices", price: 90, unit: "pack", image: "🌶️", stock: 80, description: "Kashmiri-blend, vibrant colour" },
+  { id: 8, name: "Sugar (1kg)", category: "Essentials", price: 55, unit: "kg", image: "🍬", stock: 200, description: "Fine grain white sugar" },
+  { id: 9, name: "Sona Masoori Rice (5kg)", category: "Grains", price: 650, unit: "bag", image: "🌾", stock: 35, description: "Lightweight, low-starch daily rice" },
+  { id: 10, name: "Cumin Seeds (100g)", category: "Spices", price: 60, unit: "pack", image: "🌿", stock: 90, description: "Whole jeera seeds, freshly sourced" },
+  { id: 11, name: "Paneer (200g)", category: "Dairy", price: 95, unit: "pack", image: "🧀", stock: 25, description: "Fresh homemade-style cottage cheese" },
+  { id: 12, name: "Refined Oil (1L)", category: "Oils", price: 145, unit: "bottle", image: "🫙", stock: 60, description: "Light sunflower oil for everyday frying" },
+];
+
+const INIT_REVIEWS = [
+  { id: 1, name: "Priya Sharma", rating: 5, comment: "Amazing quality! The basmati rice is incredibly fragrant.", date: "2024-05-10", product: "Basmati Rice" },
+  { id: 2, name: "Rajesh Kumar", rating: 4, comment: "Good prices and fast delivery. Very satisfied.", date: "2024-05-12", product: "Desi Ghee" },
+  { id: 3, name: "Anita Singh", rating: 5, comment: "Best kiryana store in the area. Fresh every time!", date: "2024-05-15", product: "Amul Milk" },
+];
+
+const INIT_CONTACTS = [
+  { id: 1, name: "Sunil Verma", email: "sunil@email.com", phone: "9876543210", message: "Do you deliver to Sector 70?", date: "2024-05-14" },
+  { id: 2, name: "Meena Patel", email: "meena@email.com", phone: "9812345678", message: "Can I get bulk discount on atta?", date: "2024-05-16" },
+];
+
+const G = "#2d6a4f";
+const GD = "#1b4332";
+
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#f8f5f0;-webkit-tap-highlight-color:transparent}
+input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid #d0cfc8;border-radius:10px;font-size:15px;font-family:'DM Sans',sans-serif;background:#fff;outline:none;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:#2d6a4f}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.15s}
+.btn:active{opacity:0.82}
+.btn-g{background:#2d6a4f;color:#fff}
+.btn-o{background:transparent;color:#2d6a4f;border:2px solid #2d6a4f}
+.card{background:#fff;border-radius:16px;overflow:hidden}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.bg{background:#f8f5f0;min-height:100vh}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadein 0.3s ease}
+@keyframes toast{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+.toast{animation:toast 0.3s ease}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.slideup{animation:slideup 0.3s ease}
+`;
+
+export default function App() {
+  const [page, setPage] = useState("landing");
+  const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [products, setProducts] = useState(PRODUCTS);
+  const [cart, setCart] = useState([]);
+  const [reviews, setReviews] = useState(INIT_REVIEWS);
+  const [contacts, setContacts] = useState(INIT_CONTACTS);
+  const [orders, setOrders] = useState([]);
+  const [toast, setToast] = useState(null);
+
+  const notify = (msg, type = "ok") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const addToCart = (p) => {
+    setCart(prev => {
+      const ex = prev.find(i => i.id === p.id);
+      if (ex) return prev.map(i => i.id === p.id ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { ...p, qty: 1 }];
+    });
+    notify(`${p.name} added!`);
+  };
+
+  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const cartTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const cats = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+
+  const props = { page, setPage, user, setUser, isAdmin, setIsAdmin, products, setProducts, cart, setCart, cartCount, cartTotal, reviews, setReviews, contacts, setContacts, orders, setOrders, notify, cats };
+
+  return (
+    <div>
+      <style>{css}</style>
+      {toast && (
+        <div className="toast" style={{ position:"fixed", top:16, right:16, left:16, zIndex:9999, background: toast.type==="ok"?"#2d6a4f":"#c62828", color:"#fff", padding:"13px 18px", borderRadius:12, fontWeight:600, fontSize:14, boxShadow:"0 4px 20px rgba(0,0,0,0.2)", textAlign:"center" }}>
+          {toast.msg}
+        </div>
+      )}
+      {page === "landing" && <Landing {...props} />}
+      {page === "login" && <Login {...props} />}
+      {page === "register" && <Register {...props} />}
+      {page === "shop" && <Shop {...props} />}
+      {page === "checkout" && <Checkout {...props} />}
+      {page === "admin" && isAdmin && <Admin {...props} />}
+    </div>
+  );
+}
+
+/* ── LANDING ── */
+function Landing({ setPage }) {
+  return (
+    <div className="bg fade">
+      {/* Nav */}
+      <div style={{ background:"#fff", borderBottom:"1px solid #ece9e3", padding:"0 16px", height:60, display:"flex", alignItems:"center", justifyContent:"space-between", position:"sticky", top:0, zIndex:50 }}>
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:20, fontWeight:700, color:G }}>🌿 Kiryana Store</span>
+        <button className="btn btn-g" style={{ width:"auto", padding:"9px 20px", fontSize:14 }} onClick={() => setPage("login")}>Sign In</button>
+      </div>
+
+      {/* Hero */}
+      <div style={{ background:`linear-gradient(145deg,${GD},${G})`, padding:"48px 20px 52px", color:"#fff", textAlign:"center" }}>
+        <div style={{ display:"inline-block", background:"rgba(255,255,255,0.15)", padding:"6px 14px", borderRadius:20, fontSize:12, fontWeight:600, marginBottom:18 }}>🛒 Fresh Groceries · Daily Delivery</div>
+        <h1 style={{ fontFamily:"'Playfair Display',serif", fontSize:32, fontWeight:700, lineHeight:1.25, marginBottom:14 }}>Your Neighbourhood<br /><span style={{ color:"#b7e4c7" }}>Kiryana Store</span><br />— Now Online</h1>
+        <p style={{ fontSize:15, opacity:.88, lineHeight:1.7, marginBottom:32, maxWidth:360, margin:"0 auto 28px" }}>Quality grains, dairy, spices & essentials. Order from home, delivered fresh.</p>
+        <div style={{ display:"flex", flexDirection:"column", gap:12, maxWidth:300, margin:"0 auto" }}>
+          <button className="btn" style={{ background:"#fff", color:G, fontSize:16 }} onClick={() => setPage("register")}>Start Shopping →</button>
+          <button className="btn btn-o" style={{ borderColor:"rgba(255,255,255,.6)", color:"#fff" }} onClick={() => setPage("login")}>I have an account</button>
+        </div>
+      </div>
+
+      {/* Features */}
+      <div style={{ padding:"36px 16px" }}>
+        <h2 style={{ fontFamily:"'Playfair Display',serif", textAlign:"center", fontSize:26, color:GD, marginBottom:24 }}>Why Choose Us?</h2>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+          {[
+            { icon:"🌱", t:"Fresh Quality", d:"Sourced daily from trusted suppliers" },
+            { icon:"🚚", t:"Fast Delivery", d:"Same-day doorstep delivery" },
+            { icon:"💳", t:"Secure Payment", d:"Card, UPI or Cash — fully safe" },
+            { icon:"📦", t:"Bulk Orders", d:"Special wholesale discounts" },
+            { icon:"🤝", t:"Since 1995", d:"30+ years serving families" },
+            { icon:"⭐", t:"5-Star Rated", d:"Thousands of happy customers" },
+          ].map((f, i) => (
+            <div key={i} className="card" style={{ padding:"18px 14px", textAlign:"center", border:"1px solid #ece9e3" }}>
+              <div style={{ fontSize:30, marginBottom:8 }}>{f.icon}</div>
+              <div style={{ fontWeight:700, fontSize:14, marginBottom:4, color:GD }}>{f.t}</div>
+              <div style={{ fontSize:12, color:"#636e72", lineHeight:1.5 }}>{f.d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* How it works */}
+      <div style={{ background:"#f0f7f4", padding:"36px 16px" }}>
+        <h2 style={{ fontFamily:"'Playfair Display',serif", textAlign:"center", fontSize:26, color:GD, marginBottom:28 }}>How It Works</h2>
+        {[
+          { n:"01", icon:"👤", t:"Create Account", d:"Sign up with your name, email & address" },
+          { n:"02", icon:"🛒", t:"Browse & Add to Cart", d:"Pick items across all categories" },
+          { n:"03", icon:"💳", t:"Pay & Get Delivered", d:"Checkout securely, receive at home" },
+        ].map((s, i) => (
+          <div key={i} style={{ display:"flex", gap:16, alignItems:"flex-start", marginBottom:i<2?20:0 }}>
+            <div style={{ width:44, height:44, borderRadius:"50%", background:G, color:"#fff", fontFamily:"'Playfair Display',serif", fontSize:16, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{s.n}</div>
+            <div>
+              <div style={{ fontSize:30, marginBottom:4 }}>{s.icon}</div>
+              <div style={{ fontWeight:700, fontSize:16, color:GD, marginBottom:4 }}>{s.t}</div>
+              <div style={{ fontSize:14, color:"#636e72", lineHeight:1.5 }}>{s.d}</div>
+            </div>
+          </div>
+        ))}
+        <button className="btn btn-g" style={{ marginTop:28 }} onClick={() => setPage("register")}>Get Started Free →</button>
+      </div>
+
+      {/* Reviews */}
+      <div style={{ padding:"36px 16px" }}>
+        <h2 style={{ fontFamily:"'Playfair Display',serif", textAlign:"center", fontSize:26, color:GD, marginBottom:24 }}>What Customers Say</h2>
+        {[
+          { n:"Priya Sharma", r:"Amazing quality! The basmati rice is incredibly fragrant. Will order again.", s:5 },
+          { n:"Rajesh Kumar", r:"Good prices and fast delivery. Very satisfied with every single order.", s:4 },
+          { n:"Anita Singh", r:"Best kiryana store in the area. Fresh products, very professional!", s:5 },
+        ].map((r, i) => (
+          <div key={i} className="card" style={{ padding:"18px", marginBottom:12, border:"1px solid #ece9e3" }}>
+            <div style={{ marginBottom:8, fontSize:16 }}>{"⭐".repeat(r.s)}</div>
+            <p style={{ fontSize:14, color:"#2d3436", lineHeight:1.7, marginBottom:14, fontStyle:"italic" }}>"{r.r}"</p>
+            <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+              <div style={{ width:34, height:34, borderRadius:"50%", background:"#e8f5e9", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, color:G, fontSize:14 }}>{r.n[0]}</div>
+              <span style={{ fontWeight:600, fontSize:14 }}>{r.n}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <div style={{ background:GD, color:"#b7e4c7", padding:"28px 16px", textAlign:"center" }}>
+        <div style={{ fontFamily:"'Playfair Display',serif", fontSize:20, color:"#fff", marginBottom:8 }}>🌿 Kiryana Store</div>
+        <p style={{ fontSize:13, marginBottom:6 }}>Serving families since 1995 · Now online</p>
+        <p style={{ fontSize:12, opacity:.6 }}>© 2025 Kiryana Store</p>
+      </div>
+    </div>
+  );
+}
+
+/* ── LOGIN ── */
+function Login({ setPage, setUser, setIsAdmin, notify }) {
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const submit = (e) => {
+    e.preventDefault();
+    if (email === ADMIN_CREDS.email && pw === ADMIN_CREDS.password) {
+      setUser({ name:"Admin", email, role:"admin" });
+      setIsAdmin(true); setPage("admin");
+      notify("Welcome, Admin!"); return;
+    }
+    const users = JSON.parse(localStorage.getItem("kUsers") || "[]");
+    const found = users.find(u => u.email === email && u.password === pw);
+    if (found) { setUser(found); setPage("shop"); notify(`Welcome back, ${found.name}! 🛒`); }
+    else notify("Wrong email or password", "err");
+  };
+  return (
+    <div className="bg fade" style={{ minHeight:"100vh" }}>
+      <div style={{ background:"#fff", borderBottom:"1px solid #ece9e3", padding:"0 16px", height:60, display:"flex", alignItems:"center", gap:12 }}>
+        <span style={{ fontSize:20, cursor:"pointer" }} onClick={() => setPage("landing")}>←</span>
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:G }}>🌿 Kiryana Store</span>
+      </div>
+      <div style={{ padding:"32px 20px", maxWidth:440, margin:"0 auto" }}>
+        <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:28, color:GD, marginBottom:6 }}>Welcome Back</h2>
+        <p style={{ color:"#636e72", marginBottom:28, fontSize:15 }}>Sign in to your account</p>
+        <form onSubmit={submit}>
+          <div style={{ marginBottom:16 }}>
+            <label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:6 }}>Email</label>
+            <input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
+          </div>
+          <div style={{ marginBottom:24 }}>
+            <label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:6 }}>Password</label>
+            <input type="password" placeholder="Enter password" value={pw} onChange={e => setPw(e.target.value)} required />
+          </div>
+          <button type="submit" className="btn btn-g">Sign In</button>
+        </form>
+        <div style={{ marginTop:16, padding:"13px 16px", background:"#f0f7f4", borderRadius:10, fontSize:13, color:G }}>
+          <strong>Admin login:</strong> admin@kiryana.com / admin123
+        </div>
+        <p style={{ textAlign:"center", marginTop:24, fontSize:14, color:"#636e72" }}>
+          New here? <span style={{ color:G, fontWeight:700, cursor:"pointer" }} onClick={() => setPage("register")}>Create account</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── REGISTER ── */
+function Register({ setPage, setUser, notify }) {
+  const [f, setF] = useState({ name:"", email:"", phone:"", address:"", password:"" });
+  const submit = (e) => {
+    e.preventDefault();
+    const users = JSON.parse(localStorage.getItem("kUsers") || "[]");
+    if (users.find(u => u.email === f.email)) { notify("Email already registered!", "err"); return; }
+    const newUser = { ...f, id: Date.now(), role:"customer" };
+    localStorage.setItem("kUsers", JSON.stringify([...users, newUser]));
+    setUser(newUser); setPage("shop");
+    notify(`Welcome, ${f.name}! Start shopping 🛒`);
+  };
+  const fields = [
+    { k:"name", l:"Full Name", t:"text", p:"Raj Kumar" },
+    { k:"email", l:"Email", t:"email", p:"raj@email.com" },
+    { k:"phone", l:"Phone Number", t:"tel", p:"9876543210" },
+    { k:"address", l:"Delivery Address", t:"text", p:"House 12, Sector 45, Chandigarh" },
+    { k:"password", l:"Password", t:"password", p:"Create a strong password" },
+  ];
+  return (
+    <div className="bg fade" style={{ minHeight:"100vh" }}>
+      <div style={{ background:"#fff", borderBottom:"1px solid #ece9e3", padding:"0 16px", height:60, display:"flex", alignItems:"center", gap:12 }}>
+        <span style={{ fontSize:20, cursor:"pointer" }} onClick={() => setPage("landing")}>←</span>
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:G }}>Create Account</span>
+      </div>
+      <div style={{ padding:"28px 20px", maxWidth:440, margin:"0 auto" }}>
+        <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:26, color:GD, marginBottom:6 }}>Join Kiryana Store</h2>
+        <p style={{ color:"#636e72", marginBottom:24, fontSize:14 }}>Thousands of happy customers shop with us daily</p>
+        <form onSubmit={submit}>
+          {fields.map(fi => (
+            <div key={fi.k} style={{ marginBottom:14 }}>
+              <label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>{fi.l}</label>
+              <input type={fi.t} placeholder={fi.p} value={f[fi.k]} onChange={e => setF({ ...f, [fi.k]: e.target.value })} required />
+            </div>
+          ))}
+          <button type="submit" className="btn btn-g" style={{ marginTop:8 }}>Create My Account</button>
+        </form>
+        <p style={{ textAlign:"center", marginTop:20, fontSize:14, color:"#636e72" }}>
+          Already have an account? <span style={{ color:G, fontWeight:700, cursor:"pointer" }} onClick={() => setPage("login")}>Sign in</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── SHOP ── */
+function Shop({ products, addToCart, cart, setCart, cartCount, cartTotal, setPage, user, setUser, setIsAdmin, reviews, setReviews, setContacts, notify, cats }) {
+  const [tab, setTab] = useState("shop");
+  const [search, setSearch] = useState("");
+  const [cat, setCat] = useState("All");
+  const [showCart, setShowCart] = useState(false);
+  const [reviewF, setReviewF] = useState({ name: user?.name||"", product:"", rating:5, comment:"" });
+  const [contactF, setContactF] = useState({ name: user?.name||"", email: user?.email||"", phone:"", message:"" });
+
+  const updateQty = (id, d) => setCart(prev => prev.map(i => i.id===id ? { ...i, qty:Math.max(0,i.qty+d) } : i).filter(i => i.qty>0));
+  const filtered = products.filter(p => (cat==="All"||p.category===cat) && p.name.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div className="bg" style={{ minHeight:"100vh", paddingBottom:80 }}>
+      {/* Top nav */}
+      <div style={{ background:"#fff", borderBottom:"1px solid #ece9e3", padding:"0 16px", height:60, display:"flex", alignItems:"center", justifyContent:"space-between", position:"sticky", top:0, zIndex:50 }}>
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:G }}>🌿 Kiryana</span>
+        <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+          <span style={{ fontSize:13, color:"#636e72" }}>Hi, <strong>{user?.name?.split(" ")[0]}</strong></span>
+          <button onClick={() => setShowCart(true)} style={{ position:"relative", background:G, color:"#fff", border:"none", padding:"8px 14px", borderRadius:10, fontWeight:700, fontSize:14, cursor:"pointer" }}>
+            🛒{cartCount>0 && <span style={{ background:"#ff6b35", color:"#fff", borderRadius:"50%", width:18, height:18, display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:700, marginLeft:4 }}>{cartCount}</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom tab bar */}
+      <div style={{ position:"fixed", bottom:0, left:0, right:0, zIndex:50, background:"#fff", borderTop:"1px solid #ece9e3", display:"flex", height:58 }}>
+        {[
+          { id:"shop", icon:"🛍️", label:"Shop" },
+          { id:"reviews", icon:"⭐", label:"Reviews" },
+          { id:"contact", icon:"📞", label:"Contact" },
+          { id:"logout", icon:"👤", label:"Logout" },
+        ].map(t => (
+          <button key={t.id} onClick={() => {
+            if (t.id==="logout") { setUser(null); setIsAdmin(false); setPage("landing"); return; }
+            setTab(t.id);
+          }} style={{ flex:1, background:"none", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:2, color: tab===t.id ? G : "#aaa", fontFamily:"'DM Sans',sans-serif" }}>
+            <span style={{ fontSize:18 }}>{t.icon}</span>
+            <span style={{ fontSize:10, fontWeight: tab===t.id ? 700 : 400 }}>{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Cart overlay */}
+      {showCart && (
+        <div style={{ position:"fixed", inset:0, zIndex:200, display:"flex", flexDirection:"column" }}>
+          <div style={{ flex:1, background:"rgba(0,0,0,0.45)" }} onClick={() => setShowCart(false)} />
+          <div className="slideup" style={{ background:"#fff", borderRadius:"20px 20px 0 0", maxHeight:"85vh", display:"flex", flexDirection:"column" }}>
+            <div style={{ padding:"16px 20px 12px", borderBottom:"1px solid #ece9e3", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+              <h3 style={{ fontFamily:"'Playfair Display',serif", fontSize:20, color:GD }}>Your Cart</h3>
+              <button onClick={() => setShowCart(false)} style={{ background:"#f0f0f0", border:"none", width:32, height:32, borderRadius:"50%", cursor:"pointer", fontSize:16 }}>✕</button>
+            </div>
+            <div style={{ flex:1, overflowY:"auto", padding:"12px 20px" }}>
+              {cart.length===0 ? (
+                <div style={{ textAlign:"center", padding:"40px 0", color:"#636e72" }}>
+                  <div style={{ fontSize:44, marginBottom:12 }}>🛒</div>
+                  <p>Your cart is empty</p>
+                </div>
+              ) : cart.map(item => (
+                <div key={item.id} style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 0", borderBottom:"1px solid #f0ede8" }}>
+                  <span style={{ fontSize:28 }}>{item.image}</span>
+                  <div style={{ flex:1 }}>
+                    <p style={{ fontWeight:600, fontSize:14, marginBottom:2 }}>{item.name}</p>
+                    <p style={{ color:G, fontWeight:700, fontSize:14 }}>₹{item.price}</p>
+                  </div>
+                  <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                    <button onClick={() => updateQty(item.id,-1)} style={{ width:30, height:30, borderRadius:"50%", border:"1.5px solid #ddd", background:"none", cursor:"pointer", fontWeight:700, fontSize:18, display:"flex", alignItems:"center", justifyContent:"center" }}>−</button>
+                    <span style={{ fontWeight:700, minWidth:20, textAlign:"center", fontSize:15 }}>{item.qty}</span>
+                    <button onClick={() => updateQty(item.id,1)} style={{ width:30, height:30, borderRadius:"50%", border:`1.5px solid ${G}`, background:G, color:"#fff", cursor:"pointer", fontWeight:700, fontSize:18, display:"flex", alignItems:"center", justifyContent:"center" }}>+</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {cart.length>0 && (
+              <div style={{ padding:"16px 20px", borderTop:"1px solid #ece9e3" }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:14 }}>
+                  <span style={{ fontWeight:600, fontSize:16 }}>Total</span>
+                  <span style={{ fontWeight:800, fontSize:20, color:G }}>₹{cartTotal}</span>
+                </div>
+                <button className="btn btn-g" onClick={() => { setShowCart(false); setPage("checkout"); }}>Proceed to Checkout →</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* SHOP TAB */}
+      {tab==="shop" && (
+        <div style={{ padding:"16px" }}>
+          <input placeholder="🔍 Search groceries..." value={search} onChange={e => setSearch(e.target.value)} style={{ marginBottom:14 }} />
+          {/* Category pills scroll */}
+          <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:8, marginBottom:16, scrollbarWidth:"none" }}>
+            {cats.map(c => (
+              <button key={c} onClick={() => setCat(c)} style={{ flexShrink:0, padding:"7px 16px", borderRadius:20, border:`1.5px solid ${cat===c?G:"#ddd"}`, background: cat===c?G:"#fff", color: cat===c?"#fff":"#636e72", fontSize:13, fontWeight:600, cursor:"pointer", whiteSpace:"nowrap" }}>{c}</button>
+            ))}
+          </div>
+          {/* Products grid — 2 col on mobile */}
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+            {filtered.map(p => (
+              <div key={p.id} className="card" style={{ border:"1px solid #ece9e3" }}>
+                <div style={{ background:"#f0f7f4", padding:"20px 0", textAlign:"center", fontSize:40 }}>{p.image}</div>
+                <div style={{ padding:"12px" }}>
+                  <span className="badge" style={{ background:"#e8f5e9", color:"#1b5e20", marginBottom:6 }}>{p.category}</span>
+                  <p style={{ fontWeight:700, fontSize:13, marginBottom:4, color:GD, lineHeight:1.3 }}>{p.name}</p>
+                  <p style={{ fontSize:11, color:"#636e72", marginBottom:10, lineHeight:1.4 }}>{p.description}</p>
+                  <p style={{ fontWeight:800, fontSize:16, color:G, marginBottom:10 }}>₹{p.price}<span style={{ fontSize:11, fontWeight:400, color:"#636e72" }}>/{p.unit}</span></p>
+                  <button className="btn btn-g" style={{ padding:"10px 0", fontSize:13 }} onClick={() => addToCart(p)}>Add to Cart</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* REVIEWS TAB */}
+      {tab==="reviews" && (
+        <div style={{ padding:"16px" }}>
+          <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:24, color:GD, marginBottom:20 }}>Reviews</h2>
+          <div className="card" style={{ padding:"20px", marginBottom:20 }}>
+            <h3 style={{ fontWeight:700, marginBottom:16, fontSize:16 }}>Write a Review</h3>
+            <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Your Name</label><input value={reviewF.name} onChange={e => setReviewF({...reviewF,name:e.target.value})} /></div>
+            <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Product</label><input value={reviewF.product} onChange={e => setReviewF({...reviewF,product:e.target.value})} placeholder="Which product?" /></div>
+            <div style={{ marginBottom:12 }}>
+              <label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:8 }}>Rating</label>
+              <div style={{ display:"flex", gap:6 }}>
+                {[1,2,3,4,5].map(s => <span key={s} onClick={() => setReviewF({...reviewF,rating:s})} style={{ fontSize:26, cursor:"pointer", opacity:s<=reviewF.rating?1:.25 }}>⭐</span>)}
+              </div>
+            </div>
+            <div style={{ marginBottom:16 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Review</label><textarea rows={3} value={reviewF.comment} onChange={e => setReviewF({...reviewF,comment:e.target.value})} placeholder="Share your experience..." style={{ resize:"vertical" }} /></div>
+            <button className="btn btn-g" onClick={() => {
+              if(!reviewF.name||!reviewF.comment){notify("Fill all fields!","err");return;}
+              setReviews(prev=>[{id:Date.now(),...reviewF,date:new Date().toISOString().split("T")[0]},...prev]);
+              setReviewF({name:user?.name||"",product:"",rating:5,comment:""});
+              notify("Review submitted! Thank you ⭐");
+            }}>Submit Review</button>
+          </div>
+          {reviews.map(r => (
+            <div key={r.id} className="card" style={{ padding:"16px", marginBottom:12, border:"1px solid #ece9e3" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:10 }}>
+                <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+                  <div style={{ width:36, height:36, borderRadius:"50%", background:"#e8f5e9", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, color:G, fontSize:14 }}>{r.name[0]}</div>
+                  <div>
+                    <p style={{ fontWeight:700, fontSize:14 }}>{r.name}</p>
+                    <p style={{ fontSize:11, color:"#636e72" }}>{r.product} · {r.date}</p>
+                  </div>
+                </div>
+                <span style={{ fontSize:14 }}>{"⭐".repeat(r.rating)}</span>
+              </div>
+              <p style={{ fontSize:14, color:"#2d3436", lineHeight:1.6 }}>{r.comment}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* CONTACT TAB */}
+      {tab==="contact" && (
+        <div style={{ padding:"16px" }}>
+          <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:24, color:GD, marginBottom:20 }}>Contact Us</h2>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:20 }}>
+            {[
+              { icon:"📍", t:"Address", d:"Sector 22-B, Chandigarh" },
+              { icon:"📞", t:"Phone", d:"+91 98765 43210" },
+              { icon:"🕐", t:"Hours", d:"Mon–Sat 8am–9pm" },
+              { icon:"📧", t:"Email", d:"hello@kiryana.store" },
+            ].map((c,i) => (
+              <div key={i} className="card" style={{ padding:"14px", display:"flex", gap:10, alignItems:"flex-start" }}>
+                <span style={{ fontSize:20 }}>{c.icon}</span>
+                <div><p style={{ fontWeight:700, fontSize:12, marginBottom:3 }}>{c.t}</p><p style={{ color:"#636e72", fontSize:12, lineHeight:1.4 }}>{c.d}</p></div>
+              </div>
+            ))}
+          </div>
+          <div className="card" style={{ padding:"20px" }}>
+            <h3 style={{ fontWeight:700, marginBottom:16, fontSize:16 }}>Send Message</h3>
+            <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Name</label><input value={contactF.name} onChange={e => setContactF({...contactF,name:e.target.value})} /></div>
+            <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Email</label><input type="email" value={contactF.email} onChange={e => setContactF({...contactF,email:e.target.value})} /></div>
+            <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Phone</label><input type="tel" value={contactF.phone} onChange={e => setContactF({...contactF,phone:e.target.value})} /></div>
+            <div style={{ marginBottom:16 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Message</label><textarea rows={4} value={contactF.message} onChange={e => setContactF({...contactF,message:e.target.value})} style={{ resize:"vertical" }} /></div>
+            <button className="btn btn-g" onClick={() => {
+              if(!contactF.name||!contactF.message){notify("Fill all fields!","err");return;}
+              setContacts(prev=>[{id:Date.now(),...contactF,date:new Date().toISOString().split("T")[0]},...prev]);
+              setContactF({name:user?.name||"",email:user?.email||"",phone:"",message:""});
+              notify("Message sent! We'll reply within 24hrs 📞");
+            }}>Send Message</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── CHECKOUT ── */
+function Checkout({ cart, cartTotal, setCart, setPage, user, notify, setOrders }) {
+  const [step, setStep] = useState(1);
+  const [pay, setPay] = useState("card");
+  const [card, setCard] = useState({ number:"", name:"", expiry:"", cvv:"" });
+  const [addr, setAddr] = useState({ name:user?.name||"", phone:user?.phone||"", street:user?.address||"", city:"", pin:"" });
+  const [processing, setProcessing] = useState(false);
+  const [orderId] = useState("KS" + Math.floor(Math.random()*900000+100000));
+
+  const fmt4 = v => v.replace(/\D/g,"").slice(0,16).replace(/(.{4})/g,"$1 ").trim();
+  const fmtExp = v => { const d=v.replace(/\D/g,""); return d.length>2?d.slice(0,2)+"/"+d.slice(2,4):d; };
+
+  const del=40, gst=Math.round(cartTotal*0.05), grand=cartTotal+del+gst;
+
+  const placeOrder = () => {
+    setProcessing(true);
+    setTimeout(() => {
+      setOrders(prev => [...prev, { id:orderId, items:cart, total:grand, addr, pay, date:new Date().toLocaleDateString("en-IN"), status:"Confirmed", user:user?.name }]);
+      setCart([]); setStep(4); setProcessing(false);
+    }, 2000);
+  };
+
+  const steps = ["Review","Delivery","Payment","Done"];
+
+  return (
+    <div className="bg fade" style={{ minHeight:"100vh", paddingBottom:24 }}>
+      <div style={{ background:"#fff", borderBottom:"1px solid #ece9e3", padding:"0 16px", height:60, display:"flex", alignItems:"center", gap:12, position:"sticky", top:0, zIndex:50 }}>
+        {step<4 && <span style={{ fontSize:20, cursor:"pointer" }} onClick={() => step>1?setStep(step-1):setPage("shop")}>←</span>}
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:G }}>Checkout</span>
+      </div>
+
+      {step<4 && (
+        <div style={{ display:"flex", padding:"16px 16px 0", gap:0 }}>
+          {steps.slice(0,3).map((s,i) => (
+            <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center" }}>
+              <div style={{ width:28, height:28, borderRadius:"50%", background:step>i+1?"#2d6a4f":step===i+1?"#2d6a4f":"#e0e0e0", color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:700, marginBottom:4 }}>{step>i+1?"✓":i+1}</div>
+              <span style={{ fontSize:10, fontWeight:600, color:step>=i+1?G:"#aaa" }}>{s}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ padding:"20px 16px" }}>
+        {step===1 && (
+          <div>
+            <h3 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Your Order</h3>
+            <div className="card" style={{ padding:"16px", marginBottom:16 }}>
+              {cart.map(item => (
+                <div key={item.id} style={{ display:"flex", gap:12, alignItems:"center", padding:"10px 0", borderBottom:"1px solid #f0ede8" }}>
+                  <span style={{ fontSize:26 }}>{item.image}</span>
+                  <div style={{ flex:1 }}>
+                    <p style={{ fontWeight:600, fontSize:13 }}>{item.name}</p>
+                    <p style={{ fontSize:12, color:"#636e72" }}>Qty: {item.qty}</p>
+                  </div>
+                  <span style={{ fontWeight:700, color:G }}>₹{item.price*item.qty}</span>
+                </div>
+              ))}
+              <PriceSummary cartTotal={cartTotal} del={del} gst={gst} grand={grand} />
+            </div>
+            <button className="btn btn-g" onClick={() => setStep(2)}>Continue to Delivery →</button>
+          </div>
+        )}
+
+        {step===2 && (
+          <div>
+            <h3 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Delivery Details</h3>
+            <div className="card" style={{ padding:"16px", marginBottom:16 }}>
+              {[{k:"name",l:"Full Name"},{k:"phone",l:"Phone"},{k:"street",l:"Street Address"},{k:"city",l:"City"},{k:"pin",l:"PIN Code"}].map(fi => (
+                <div key={fi.k} style={{ marginBottom:14 }}>
+                  <label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>{fi.l}</label>
+                  <input value={addr[fi.k]} onChange={e => setAddr({...addr,[fi.k]:e.target.value})} />
+                </div>
+              ))}
+            </div>
+            <button className="btn btn-g" onClick={() => { if(!addr.name||!addr.phone||!addr.street){notify("Fill all delivery details!","err");return;} setStep(3); }}>Continue to Payment →</button>
+          </div>
+        )}
+
+        {step===3 && (
+          <div>
+            <h3 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Payment</h3>
+            <div className="card" style={{ padding:"16px", marginBottom:16 }}>
+              <div style={{ display:"flex", gap:10, marginBottom:20 }}>
+                {[{id:"card",icon:"💳",l:"Card"},{id:"upi",icon:"📲",l:"UPI"},{id:"cod",icon:"💵",l:"Cash"}].map(m => (
+                  <button key={m.id} onClick={() => setPay(m.id)} style={{ flex:1, padding:"12px 6px", border:`2px solid ${pay===m.id?G:"#ddd"}`, borderRadius:10, background:pay===m.id?"#f0f7f4":"#fff", cursor:"pointer", textAlign:"center" }}>
+                    <div style={{ fontSize:22, marginBottom:4 }}>{m.icon}</div>
+                    <div style={{ fontSize:12, fontWeight:700, color:pay===m.id?G:"#636e72" }}>{m.l}</div>
+                  </button>
+                ))}
+              </div>
+              {pay==="card" && (
+                <div>
+                  <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Card Number</label><input placeholder="1234 5678 9012 3456" value={card.number} onChange={e => setCard({...card,number:fmt4(e.target.value)})} maxLength={19} /></div>
+                  <div style={{ marginBottom:12 }}><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Cardholder Name</label><input placeholder="Name on card" value={card.name} onChange={e => setCard({...card,name:e.target.value})} /></div>
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
+                    <div><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>Expiry</label><input placeholder="MM/YY" value={card.expiry} onChange={e => setCard({...card,expiry:fmtExp(e.target.value)})} maxLength={5} /></div>
+                    <div><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>CVV</label><input placeholder="123" type="password" value={card.cvv} onChange={e => setCard({...card,cvv:e.target.value.slice(0,3)})} maxLength={3} /></div>
+                  </div>
+                  <div style={{ background:"#f0f7f4", padding:"10px 14px", borderRadius:8, fontSize:13, color:G }}>🔒 Payments are encrypted & secure</div>
+                </div>
+              )}
+              {pay==="upi" && <div><label style={{ fontSize:13, fontWeight:600, display:"block", marginBottom:5 }}>UPI ID</label><input placeholder="yourname@upi" /></div>}
+              {pay==="cod" && <div style={{ background:"#fff8e1", padding:14, borderRadius:10, color:"#e65100", fontSize:14 }}>💵 Pay cash when your order is delivered. Exact change appreciated.</div>}
+            </div>
+            <PriceSummary cartTotal={cartTotal} del={del} gst={gst} grand={grand} />
+            <button className="btn btn-g" style={{ marginTop:16 }} onClick={placeOrder} disabled={processing}>
+              {processing?"Processing payment...": `Place Order · ₹${grand}`}
+            </button>
+          </div>
+        )}
+
+        {step===4 && (
+          <div style={{ textAlign:"center", padding:"32px 0" }}>
+            <div style={{ width:80, height:80, borderRadius:"50%", background:"#e8f5e9", display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 20px", fontSize:40 }}>✅</div>
+            <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:28, color:GD, marginBottom:10 }}>Order Confirmed!</h2>
+            <p style={{ color:"#636e72", fontSize:15, marginBottom:20, lineHeight:1.6 }}>Thank you! Your order has been placed successfully.</p>
+            <div style={{ background:"#f0f7f4", padding:"16px", borderRadius:12, marginBottom:20 }}>
+              <p style={{ fontSize:13, color:"#636e72" }}>Order ID</p>
+              <p style={{ fontWeight:800, fontSize:22, color:G }}>#{orderId}</p>
+            </div>
+            <p style={{ fontSize:14, color:"#636e72", marginBottom:28 }}>🚚 Estimated delivery: <strong>Today by 6 PM</strong></p>
+            <button className="btn btn-g" onClick={() => setPage("shop")}>Continue Shopping</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PriceSummary({ cartTotal, del, gst, grand }) {
+  return (
+    <div style={{ marginTop:12, paddingTop:12, borderTop:"1px solid #f0ede8" }}>
+      {[["Subtotal", `₹${cartTotal}`],["Delivery", `₹${del}`],["GST (5%)", `₹${gst}`]].map(([l,v],i) => (
+        <div key={i} style={{ display:"flex", justifyContent:"space-between", fontSize:14, marginBottom:6, color:"#636e72" }}><span>{l}</span><span>{v}</span></div>
+      ))}
+      <div style={{ display:"flex", justifyContent:"space-between", fontWeight:800, fontSize:16, color:GD, marginTop:8, paddingTop:8, borderTop:"1.5px solid #ece9e3" }}>
+        <span>Grand Total</span><span>₹{grand}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── ADMIN ── */
+function Admin({ products, setProducts, reviews, contacts, orders, setPage, setUser, setIsAdmin, notify }) {
+  const [tab, setTab] = useState("dash");
+  const [showAdd, setShowAdd] = useState(false);
+  const [np, setNp] = useState({ name:"", category:"Grains", price:"", unit:"kg", image:"🌿", stock:"", description:"" });
+
+  const addProd = () => {
+    if(!np.name||!np.price){notify("Fill name & price!","err");return;}
+    setProducts(prev=>[...prev,{...np,id:Date.now(),price:Number(np.price),stock:Number(np.stock)||0}]);
+    setNp({name:"",category:"Grains",price:"",unit:"kg",image:"🌿",stock:"",description:""});
+    setShowAdd(false); notify("Product added!");
+  };
+
+  const navItems = [
+    {id:"dash",icon:"📊",l:"Dashboard"},
+    {id:"products",icon:"📦",l:"Products"},
+    {id:"orders",icon:"🛒",l:"Orders"},
+    {id:"reviews",icon:"⭐",l:"Reviews"},
+    {id:"contacts",icon:"📞",l:"Contacts"},
+  ];
+
+  return (
+    <div className="bg" style={{ minHeight:"100vh", paddingBottom:70 }}>
+      <div style={{ background:GD, padding:"0 16px", height:60, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+        <span style={{ fontFamily:"'Playfair Display',serif", fontSize:18, fontWeight:700, color:"#fff" }}>🌿 Admin Panel</span>
+        <button onClick={() => { setUser(null); setIsAdmin(false); setPage("landing"); }} style={{ background:"rgba(255,255,255,.15)", border:"none", color:"#fff", padding:"7px 14px", borderRadius:8, cursor:"pointer", fontSize:13 }}>Logout</button>
+      </div>
+
+      {/* Bottom tab bar */}
+      <div style={{ position:"fixed", bottom:0, left:0, right:0, zIndex:50, background:GD, display:"flex", height:60 }}>
+        {navItems.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)} style={{ flex:1, background:"none", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:2, color: tab===t.id?"#b7e4c7":"rgba(255,255,255,.5)" }}>
+            <span style={{ fontSize:16 }}>{t.icon}</span>
+            <span style={{ fontSize:9, fontWeight:tab===t.id?700:400 }}>{t.l}</span>
+          </button>
+        ))}
+      </div>
+
+      <div style={{ padding:"16px" }}>
+        {tab==="dash" && (
+          <div>
+            <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:24, color:GD, marginBottom:16 }}>Dashboard</h2>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
+              {[
+                {l:"Products",v:products.length,icon:"📦",c:"#2d6a4f"},
+                {l:"Orders",v:orders.length,icon:"🛒",c:"#0984e3"},
+                {l:"Reviews",v:reviews.length,icon:"⭐",c:"#f4a726"},
+                {l:"Contacts",v:contacts.length,icon:"📞",c:"#6c5ce7"},
+              ].map((s,i) => (
+                <div key={i} className="card" style={{ padding:"16px", textAlign:"center" }}>
+                  <div style={{ fontSize:28, marginBottom:6 }}>{s.icon}</div>
+                  <div style={{ fontWeight:800, fontSize:26, color:s.c }}>{s.v}</div>
+                  <div style={{ fontSize:12, color:"#636e72", marginTop:2 }}>{s.l}</div>
+                </div>
+              ))}
+            </div>
+            <h3 style={{ fontWeight:700, fontSize:16, marginBottom:12, color:GD }}>Recent Orders</h3>
+            {orders.length===0 ? <div className="card" style={{ padding:20, textAlign:"center", color:"#636e72", fontSize:14 }}>No orders yet.</div>
+              : orders.slice(-5).reverse().map(o => (
+                <div key={o.id} className="card" style={{ padding:"14px", marginBottom:10 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+                    <div>
+                      <p style={{ fontWeight:700, fontSize:14 }}>#{o.id}</p>
+                      <p style={{ fontSize:12, color:"#636e72" }}>{o.user} · {o.date}</p>
+                    </div>
+                    <div style={{ textAlign:"right" }}>
+                      <p style={{ fontWeight:800, color:G }}>₹{o.total}</p>
+                      <span className="badge" style={{ background:"#e8f5e9", color:"#1b5e20" }}>{o.status}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+
+        {tab==="products" && (
+          <div>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
+              <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD }}>Products ({products.length})</h2>
+              <button className="btn btn-g" style={{ width:"auto", padding:"9px 16px", fontSize:13 }} onClick={() => setShowAdd(!showAdd)}>+ Add</button>
+            </div>
+            {showAdd && (
+              <div className="card" style={{ padding:"16px", marginBottom:16 }}>
+                <h3 style={{ fontWeight:700, marginBottom:14, fontSize:15 }}>New Product</h3>
+                {[{k:"name",l:"Name",t:"text"},{k:"price",l:"Price (₹)",t:"number"},{k:"unit",l:"Unit",t:"text"},{k:"stock",l:"Stock",t:"number"},{k:"image",l:"Emoji",t:"text"},{k:"description",l:"Description",t:"text"}].map(fi => (
+                  <div key={fi.k} style={{ marginBottom:10 }}>
+                    <label style={{ fontSize:12, fontWeight:600, display:"block", marginBottom:4 }}>{fi.l}</label>
+                    <input type={fi.t} value={np[fi.k]} onChange={e => setNp({...np,[fi.k]:e.target.value})} />
+                  </div>
+                ))}
+                <div style={{ marginBottom:14 }}>
+                  <label style={{ fontSize:12, fontWeight:600, display:"block", marginBottom:4 }}>Category</label>
+                  <select value={np.category} onChange={e => setNp({...np,category:e.target.value})}>
+                    {["Grains","Dairy","Pulses","Oils","Spices","Essentials"].map(c => <option key={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div style={{ display:"flex", gap:10 }}>
+                  <button className="btn btn-g" onClick={addProd}>Save</button>
+                  <button className="btn btn-o" onClick={() => setShowAdd(false)}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {products.map(p => (
+              <div key={p.id} className="card" style={{ padding:"14px", marginBottom:10, display:"flex", gap:12, alignItems:"center" }}>
+                <span style={{ fontSize:30 }}>{p.image}</span>
+                <div style={{ flex:1 }}>
+                  <p style={{ fontWeight:700, fontSize:14 }}>{p.name}</p>
+                  <p style={{ fontSize:12, color:"#636e72" }}>{p.category} · ₹{p.price}/{p.unit}</p>
+                  <span className="badge" style={{ marginTop:4, background: p.stock>20?"#e8f5e9":p.stock>0?"#fff8e1":"#ffebee", color: p.stock>20?"#1b5e20":p.stock>0?"#e65100":"#b71c1c" }}>Stock: {p.stock}</span>
+                </div>
+                <button onClick={() => { setProducts(prev=>prev.filter(x=>x.id!==p.id)); notify("Product removed."); }} style={{ background:"#ffebee", color:"#c62828", border:"none", padding:"7px 12px", borderRadius:8, cursor:"pointer", fontSize:12, fontWeight:700 }}>Remove</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab==="orders" && (
+          <div>
+            <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Orders ({orders.length})</h2>
+            {orders.length===0 ? <div className="card" style={{ padding:24, textAlign:"center", color:"#636e72", fontSize:14 }}>No orders yet. Orders will appear when customers checkout.</div>
+              : orders.map(o => (
+                <div key={o.id} className="card" style={{ padding:"14px", marginBottom:12 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                    <div>
+                      <p style={{ fontWeight:700, fontSize:14 }}>#{o.id}</p>
+                      <p style={{ fontSize:12, color:"#636e72" }}>{o.user} · {o.date} · {o.pay?.toUpperCase()}</p>
+                    </div>
+                    <p style={{ fontWeight:800, fontSize:16, color:G }}>₹{o.total}</p>
+                  </div>
+                  {o.addr && <p style={{ fontSize:12, color:"#636e72", marginBottom:8 }}>📍 {o.addr.street}, {o.addr.city}</p>}
+                  <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+                    {o.items?.map(i => <span key={i.id} style={{ background:"#f0f7f4", padding:"3px 10px", borderRadius:16, fontSize:11, color:G, fontWeight:600 }}>{i.image} {i.name} ×{i.qty}</span>)}
+                  </div>
+                  <span className="badge" style={{ marginTop:8, background:"#e8f5e9", color:"#1b5e20" }}>{o.status}</span>
+                </div>
+              ))}
+          </div>
+        )}
+
+        {tab==="reviews" && (
+          <div>
+            <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Reviews ({reviews.length})</h2>
+            {reviews.map(r => (
+              <div key={r.id} className="card" style={{ padding:"14px", marginBottom:12 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:8 }}>
+                  <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+                    <div style={{ width:36, height:36, borderRadius:"50%", background:"#e8f5e9", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, color:G, fontSize:14 }}>{r.name[0]}</div>
+                    <div>
+                      <p style={{ fontWeight:700, fontSize:14 }}>{r.name}</p>
+                      <p style={{ fontSize:11, color:"#636e72" }}>{r.product} · {r.date}</p>
+                    </div>
+                  </div>
+                  <span style={{ fontSize:14 }}>{"⭐".repeat(r.rating)}</span>
+                </div>
+                <p style={{ fontSize:14, color:"#2d3436", lineHeight:1.6 }}>{r.comment}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab==="contacts" && (
+          <div>
+            <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:GD, marginBottom:16 }}>Contacts ({contacts.length})</h2>
+            {contacts.map(c => (
+              <div key={c.id} className="card" style={{ padding:"14px", marginBottom:12 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                  <p style={{ fontWeight:700, fontSize:14 }}>{c.name}</p>
+                  <span style={{ fontSize:12, color:"#636e72" }}>{c.date}</span>
+                </div>
+                <p style={{ fontSize:13, color:"#0984e3", marginBottom:4 }}>✉️ {c.email}</p>
+                <p style={{ fontSize:13, color:"#636e72", marginBottom:8 }}>📞 {c.phone}</p>
+                <div style={{ background:"#f8f5f0", padding:"10px 12px", borderRadius:8, fontSize:14, color:"#2d3436" }}>{c.message}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
